@@ -66,8 +66,11 @@ function greenLight (full){
 
 }
 
-function redLight (){
+function redLight (full){
 
+    do{
+        Rlight.on();
+    }while(full != true);
 }
 
 function buzzer (){
