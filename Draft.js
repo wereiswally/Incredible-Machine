@@ -54,10 +54,14 @@ function activated(){
 
 };
 //when its been deactivated, when someone has turned off the machine with the button (button)
-function standby (){
+function standby (capacity){
     if (system_armed == true){
         if (armButton.isPressed){
             system_armed = false;
+            capacity = 0;
+            Glight.off();
+            Rlight.off();
+            console.log("System is now in standby mode");
         }
 };
 
@@ -85,7 +89,7 @@ armButton.on("press",function() {
     let system_armed = true;
     redLight();
     history.push(maxCounter)
-    standby();
+    standby(capacity);
 })
 }});
 
