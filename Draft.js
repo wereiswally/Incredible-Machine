@@ -1,96 +1,144 @@
-const prompt = question("readline-sync")
-const board = new five.Board();
-port: "COM3"
+
+const question = require("readline-sync")
+const {Board, Button, Led, Motion, Piezo} = require("johnny-five");
+
+const board = new Board({
+    port: "COM3"
+});
+
 
 //variables
 board.on("ready", () => {
-const {Board, Button,Led,Motion, Piezo} = require("johnny-five");
-const resetButton = new Button(11);
-const armButton = new Button (11); //only one button atm
-const Rlight = new Led (12);
-const Glight = new Led(13);
-const Buzzer = new Piezo(); //not sure what to put in the buzzer since its on the board
-const inSensor = new Motion(3); //Blue
-const outSensor = new Motion(2); //Green
-const board = new Board();
 
-let history = []
-//this is when the machine is running, and tracking the people in the store (sensors)
+    //////////////////// Components ///////////////////////////////////
+   
+    const resetButton = new Button (11);
+
+    const Rlight = new Led (7);
+    const Glight = new Led(6);
+
+    const Buzzer = new Piezo(8);
+
+    const inSensor = new Motion(3); //Blue
+    const outSensor = new Motion(2); //Green
+
+
+   //////////////////////// Variables ///////////////////////////////////////
+
+    // capacity can be increaced for irl practice but set at 10 for testing
+   
+    const totalCapacity = 10;//total number of people that can be in the shop
+   
+   
+    let capacity = 0;// current capacity
+
+   
+    let maxCounter = 0;// max total for that day
+
+
+   
+    let full = false;// if the capacity is met full will be made true
+
+    let history = [];// all of the maxCapacity
+
+//////////////////////////// Functions /////////////////////////////////////////////////////
+
 function activated(){
-    // capacity can be increaced but is 10 for testing
-    //total number of people that can be in the shop
-    const totalCapacity = 10
    
-    // current capacity
-    let capacity = 0
+    console.log("Shop Capacity Moitor Activated");
 
-    // max total for that day
-    let maxCounter = 0
-
-
-    // if the capacity is met full will be made true
-    let full = false
-
+    update();
     inSensor.on("calibrated", function() {
-    console.log("calibrated");
+
+    console.log("entrace calibrated");
+   
     });
 
-    // triggers when sensor finds motion adds to capacity and buzzes
+    // triggers on entrance adds to capacity and buzzes
     inSensor.on("motionstart", function() {
-    console.log("movement detected");
-    capacity += 1
-    maxCounter += 1
-    buzzer()
+
+        console.log("person entered");
+        if(capacity < totalCapacity){
+            capacity += 1;
+            maxCounter += 1;
+            update();
+        }else{
+            console.log("SHOP FULL!");
+
+            buzzer();
+        };
     });
    
-    inSensor.on("motionend", function() {
-    console.log("motionend");
-    });
    
-    if (capacity == totalCapacity){
-        full = true;
-    };
-    //greenLight(full)
+// checks people leaving
+    outSensor.on("calibrated", function() {
+    console.log("exit calibrated");
+    });
+    outSensor.on("motionstart", function() {
+        console.log("person exiting");
+        if(capacity > 0){
+            capacity -= 1;
+        };
+       
+        update();
+   
+    });
 
 };
-//when its been deactivated, when someone has turned off the machine with the button (button)
-function standby (capacity){
-    if (system_armed == true){
-        if (armButton.isPressed){
-            system_armed = false;
-            capacity = 0;
-            Glight.off();
-            Rlight.off();
-            console.log("System is now in standby mode");
-        }
-};
+
 
 function greenLight (full){
-   
-    do{
+   // green light will be on when there is still space for more people in the shop
+    if(full === false){
         Glight.on();
-    }while(full != false);
+    }else{
+        Glight.off();
+    };
 
 }
 
 function redLight (full){
-
-    do{
+    // red light will be on when the shop has meant its capacity
+    if(full===true){
         Rlight.on();
-    }while(full != true);
+    }else{
+        Rlight.off();
+    }; 
 }
 
 function buzzer (){
-
+    Buzzer.tone(880, 500);
 }
 
-armButton.on("press",function() {
-    maxCounter = activated();
-    let system_armed = true;
-    redLight();
+function checkCapacity(){
+    if (capacity == totalCapacity){
+        full = true;
+    }else{
+        full = false
+    };
+
+    return full
+};
+
+function update(){
+    full = checkCapacity();
+
+    greenLight(full);
+    redLight(full);
+
+    console.log("People in shop: " + capacity);
+    console.log("Shop Full: " + full )
+};
+
+
+
+resetButton.on("press",function() {
     history.push(maxCounter)
-    standby(capacity);
-})
-}});
+    capacity = 0;
+    maxCounter = 0;
+    update();
+});
 
-
+////////////////////// begin program ///////////////////////////////////
+activated();
+});
