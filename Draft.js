@@ -55,8 +55,15 @@ function activated(){
 
 };
 //when its been deactivated, when someone has turned off the machine with the button (button)
-function standby (){
-
+function standby (capacity){
+    if (system_armed == true){
+        if (armButton.isPressed){
+            system_armed = false;
+            capacity = 0;
+            Glight.off();
+            Rlight.off();
+            console.log("System is now in standby mode");
+        }
 };
 
 function greenLight (full){
@@ -67,8 +74,11 @@ function greenLight (full){
 
 }
 
-function redLight (){
+function redLight (full){
 
+    do{
+        Rlight.on();
+    }while(full != true);
 }
 
 function buzzer (){
@@ -77,11 +87,11 @@ function buzzer (){
 
 armButton.on("press",function() {
     maxCounter = activated();
-   
+    let system_armed = true;
     redLight();
     history.push(maxCounter)
-    standby();
+    standby(capacity);
 })
-});
+}});
 
 
